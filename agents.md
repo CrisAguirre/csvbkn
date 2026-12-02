@@ -322,6 +322,15 @@ Cambios aplicados:
 
 > Cambio 2026-11-19 (Fases 2–4 del plan de 8 necesidades): `presentedAt`/versionado con edición solo admin, redacción de precios de herrajes para no-admin en API/PDF/pantalla, minuto de M.O. a 250 (config + 53 LaborTime), botón Restablecer, fusión de cotizaciones (7 días, solo admin) y texto “Segundo Abono del 35%” en 27 cotizaciones. Verificado: jest 34 tests, eslint 0, tsc 0, build OK, karma 29/29. **Sin commits ni push.**
 
+## 29. PDF alterno de herrajes según perfil (2026-12-02)
+
+Solo cambia la **descarga** del botón “PDF herrajes con precios”; no toca pantallas ni el diligenciamiento.
+
+- Admin: mantiene el detalle actual (Mueble, Descripción, Cant, Total por herraje y “Subtotal Herrajes”). Sufijo `_herrajes_con_precios`.
+- Otros perfiles: fuerza la tabla de herrajes, muestra Mueble, Descripción y Cantidad **sin precio por ítem**, y una sola línea “Total Herrajes”. Sufijo `_herrajes`.
+- Implementado con `opts.hardwareSummary` en `pdf-generator.service.ts`; el rol se lee de `AuthService` solo para decidir el modo de esta descarga.
+- Tests: `pdf-meson.spec.ts` verifica que admin recibe `hardwareSummary=false` y los demás `true`. Karma 39/39.
+
 ## 28. M.O. discriminada de melaminas persistente (2026-12-02)
 
 Síntoma: en el paso 4 (Presupuesto) el detalle “Material + M.O. por m²” desaparecía al guardar y reabrir la cotización.
