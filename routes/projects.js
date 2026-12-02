@@ -4,7 +4,7 @@ const Project = require('../models/Project');
 const { authMiddleware, requireAdmin } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 const { projectSchema, updateProjectStageSchema, updateStageStateSchema, updateProjectStepSchema } = require('../utils/schemas');
-const { isValidTransition, missingExitRequirements, initialStageStates, computeStageStatesOnTransition, canRoleMoveStage } = require('../utils/projectFlow');
+const { isValidTransition, missingExitRequirements, initialStageStates, computeStageStatesOnTransition } = require('../utils/projectFlow');
 
 function normalizeActors(actors) {
   if (!actors || typeof actors !== 'object') return actors;
@@ -91,23 +91,14 @@ router.put('/:id', validate(projectSchema), async (req, res) => {
   try {
     const project = await Project.findById(req.params.id);
     if (!project) return res.status(404).json({ success: false, message: 'Proyecto no encontrado.' });
-    const isAdmin = req.user.role === 'admin';
+    // Todos los usuarios tienen permisos de administrador: sin campos
+    // sensibles bloqueados ni restricción de salto de etapas.
+    const isAdmin = true;
     const clean = sanitizeProjectInput(req.body);
-    // Campos sensibles bloqueados para no-admin una vez diligenciados
-    if (!isAdmin) {
-      const locked = ['contractNumber', 'designStatus', 'documentsSignedClient', 'documentsSignedAdmin', 'payment60Received', 'finalPaymentReceived', 'deliveryDate'];
-      for (const f of locked) {
-        const cur = project[f];
-        const isSet = (typeof cur === 'boolean') ? cur === true : !!cur;
-        if (isSet && Object.prototype.hasOwnProperty.call(clean, f)) {
-          delete clean[f];
-        }
-      }
-    }
-    // Cambio de etapa via PUT también valida secuencia + puertas de salida
+    // Cambio de etapa via PUT valida puertas de salida (la secuencia puede saltarse)
     if (clean.currentStage && clean.currentStage !== project.currentStage) {
       if (!isValidTransition(project.currentStage, clean.currentStage, isAdmin)) {
-        return res.status(403).json({ success: false, message: 'Transición de etapa no secuencial. Solo el admin puede saltar etapas.' });
+        return res.status(403).json({ success: false, message: 'Transición de etapa no válida.' });
       }
       const missing = missingExitRequirements(project.currentStage, { ...project.toObject(), ...clean }, clean.stageNotes || clean.feedback || clean.notes);
       if (missing.length > 0) {
@@ -148,7 +139,7 @@ router.patch('/:id/stage', validate(updateProjectStageSchema), async (req, res) 
   try {
     const project = await Project.findById(req.params.id);
     if (!project) return res.status(404).json({ success: false, message: 'Proyecto no encontrado.' });
-    const isAdmin = req.user.role === 'admin';
+    const isAdmin = true; // todos los usuarios pueden saltar etapas
     const { stage, notes, feedback } = req.body;
     if (!isValidTransition(project.currentStage, stage, isAdmin)) {
       return res.status(403).json({ success: false, message: 'Transición de etapa no secuencial. Avanza o retrocede de a 1 paso (presentación puede volver a análisis o avanzar a contratación).' });
@@ -185,15 +176,12 @@ router.patch('/:id/stage', validate(updateProjectStageSchema), async (req, res) 
   }
 });
 
-// PATCH /api/projects/:id/stage-state - Marcar estado de un paso (bloqueado/devuelto/pendiente). Solo admin bloquea.
+// PATCH /api/projects/:id/stage-state - Marcar estado de un paso (todos los roles pueden bloquear).
 router.patch('/:id/stage-state', validate(updateStageStateSchema), async (req, res) => {
   try {
     const project = await Project.findById(req.params.id);
     if (!project) return res.status(404).json({ success: false, message: 'Proyecto no encontrado.' });
     const { stage, status, notes } = req.body;
-    if (status === 'bloqueado' && req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, message: 'Solo el admin puede bloquear etapas.' });
-    }
     const current = project.stageStates?.[stage] || {};
     project.stageStates[stage] = {
       status,
@@ -222,10 +210,6 @@ router.patch('/:id/step', validate(updateProjectStepSchema), async (req, res) =>
     const project = await Project.findById(req.params.id);
     if (!project) return res.status(404).json({ success: false, message: 'Proyecto no encontrado.' });
     const { stage, substep, status, responsible, notes, kind, reason } = req.body;
-    // Permiso por rol para editar pasos de la etapa
-    if (!canRoleMoveStage(req.user.role, stage) && req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, message: 'No tienes permiso para editar esta etapa.' });
-    }
     if (!stage) return res.status(400).json({ success: false, message: 'Etapa requerida.' });
 
     // Actualizar stageDetails[stage][substep]

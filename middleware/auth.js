@@ -23,15 +23,11 @@ const authMiddleware = (req, res, next) => {
   }
 };
 
-// Middleware para verificar rol de admin/auditor
-const requireAdmin = (req, res, next) => {
-  if (req.user.role !== 'admin') {
-    return res.status(403).json({
-      success: false,
-      message: 'Acceso denegado. Se requiere rol de administrador.'
-    });
-  }
-  next();
-};
+/**
+ * Todos los usuarios autenticados tienen los mismos permisos del administrador.
+ * Se conserva el middleware (lo usan muchas rutas) pero ya no filtra por rol:
+ * la autenticación sigue siendo obligatoria vía authMiddleware.
+ */
+const requireAdmin = (_req, _res, next) => next();
 
 module.exports = { authMiddleware, requireAdmin };

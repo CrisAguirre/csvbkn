@@ -322,12 +322,24 @@ Cambios aplicados:
 
 > Cambio 2026-11-19 (Fases 2–4 del plan de 8 necesidades): `presentedAt`/versionado con edición solo admin, redacción de precios de herrajes para no-admin en API/PDF/pantalla, minuto de M.O. a 250 (config + 53 LaborTime), botón Restablecer, fusión de cotizaciones (7 días, solo admin) y texto “Segundo Abono del 35%” en 27 cotizaciones. Verificado: jest 34 tests, eslint 0, tsc 0, build OK, karma 29/29. **Sin commits ni push.**
 
+## 26. Paridad total de permisos en TODA la app (2026-11-20)
+
+Todos los usuarios autenticados tienen los mismos permisos y funcionalidades que el administrador en **toda** la aplicación (no solo cotizaciones):
+
+- Backend `middleware/auth.js`: `requireAdmin` pasa a ser `next()` inmediato. Sigue existiendo `authMiddleware` (token obligatorio), pero 15 rutas que antes exigían admin (`register`, `activities`, materiales write, `config PUT`, `labor-times` write, `/temporals/all/cleanup`, projects DELETE) quedan abiertas a cualquier autenticado.
+- `routes/projects.js`: `isAdmin = true` en PUT y PATCH stage; eliminados el bloqueo de campos sensibles, el bloqueo para `bloqueado` y el permiso por rol en PATCH step. `utils/projectFlow.js` sigue con sus helpers, pero se invocan con `isAdmin=true` o ya no se usan.
+- Frontend: `roleGuard` eliminado de las rutas `price-list`, `settings` y `activity` (y de `app.module.ts`); sidebar muestra esos 3 enlaces a todos; `proyectos.component.ts` con `isAdmin()=true`, `canEditStage()=true`, `isSubstepEditable()=true` y `canMove()` sin salto restringido; en `proyectos.component.html` se muestran los botones eliminar/bloquear, se quitaron los `[disabled]`/`[attr.inert]` por rol y los paneles “Edición restringida”.
+- `seed-managed-users.js` NO se tocó: los roles (`comercial`, `contabilidad`, `diseno`) siguen como etiqueta auditiva, pero ya no controlan ningún permiso.
+- Verificado: jest 34, eslint 0, tsc app+spec 0, build OK, karma 31/31.
+
 ## 25. Liquidación de mesones en PDF y vista (2026-11-20)
 
 El PDF tomaba `furn.totalCost × markupFactor` (costo **con transporte**), sin aplicar el valor final con IVA ni el metraje. Corrección:
 
 - `pdf-generator.service.ts`: para `furn.type === 'meson'`, `unitPrice = finalPricePerMl × areaSqm` y `total = finalPricePerMl × areaSqm × quantity`. Helper `mesonFinalPricePerMl()` usa `md.finalPricePerMl` o, en documentos legacy, recalcula `baseCost → subtotal → taxAmount` con los porcentajes guardados.
-- `quotation-view.component.ts`: el precio cliente del mesón usa la misma fórmula (antes devolvía `totalBudget` sin cantidad).
+- **Alcance limitado a la descarga del PDF**: por pedido del usuario, la vista/preview y las pantallas del operador NO se modifican.
+- Distribución corregida: el markup de muebles no-mesón y el `pricePerSqm` ya no se calculan con `grandTotal`/`pricePerSqm` globales (que incluían los mesones y los repartían entre los demás muebles). En el PDF se usa `nonMesonMarkupFactor` y `nonMesonPricePerSqm`, restando el valor completo del mesón y sus ML sobre la base **subtotal + IVA** (`totalWithTax`).
+- Regla de visualización elegida por el usuario: las filas se muestran **antes del descuento global**; la suma de filas coincide con `subtotal + IVA`, y después el PDF aplica la línea de descuento, viáticos y `VALOR TOTAL`. No se altera el cálculo interno de la cotización.
 - El backend y el wizard ya calculaban `finalPricePerMl` y `totalBudget` correctamente; no se cambiaron.
 - Tests: `pdf-meson.spec.ts` (valor final por ML, total con ML×cantidad y fallback legacy). karma 31/31.
 
