@@ -22,7 +22,8 @@ describe('Quotation schema - identidad estable de insumos', () => {
       unitPrice: 100000,
       sqmPerSheet: 3,
       laborMinutes: 30,
-      effectiveUnitPrice: 150000
+      effectiveUnitPrice: 150000,
+      laborPerSqm: 50000
     }]));
 
     const supply = quotation.toObject().areas[0].furniture[0].supplies[0];
@@ -34,6 +35,7 @@ describe('Quotation schema - identidad estable de insumos', () => {
     expect(supply.sqmPerSheet).toBe(3);
     expect(supply.laborMinutes).toBe(30);
     expect(supply.effectiveUnitPrice).toBe(150000);
+    expect(supply.laborPerSqm).toBe(50000);
   });
 
   it('tolera documentos legacy sin marca ni color', () => {
@@ -47,6 +49,25 @@ describe('Quotation schema - identidad estable de insumos', () => {
     expect(supply.sqmPerSheet).toBe(0);
     expect(supply.laborMinutes).toBe(0);
     expect(supply.effectiveUnitPrice).toBe(0);
+  });
+
+  it('conserva el metraje (areaSqm) del mueble/mesón al guardar', () => {
+    const quotation = new Quotation({
+      number: 999997,
+      client: { name: 'Cliente de prueba' },
+      createdBy: new mongoose.Types.ObjectId(),
+      areas: [{
+        name: 'Area',
+        furniture: [
+          { name: 'Mesón', type: 'meson', areaSqm: 2.4, quantity: 1 },
+          { name: 'Mueble', type: 'standard', areaSqm: 3.75, quantity: 2 }
+        ]
+      }]
+    });
+
+    const furn = quotation.toObject().areas[0].furniture;
+    expect(furn[0].areaSqm).toBe(2.4);
+    expect(furn[1].areaSqm).toBe(3.75);
   });
 
   it('conserva el valor del minuto congelado en los cantos', () => {

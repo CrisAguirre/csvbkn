@@ -120,16 +120,19 @@ function calculateFurnitureTotals(furniture, config) {
         // Campos persistidos primero; los transitorios quedan como respaldo legacy.
         const sqmPerSheet = (s.sqmPerSheet || 0) > 0 ? s.sqmPerSheet : (s._sqmPerSheet || 0);
         const laborMinutes = (s.laborMinutes || 0) > 0 ? s.laborMinutes : (s._laborMinutes || 0);
+        let laborPerSqm = 0;
 
         if (s.quantityMode === 'sqm' && sqmPerSheet > 0 && laborMinutes > 0) {
           const minutes = (qty * laborMinutes) / sqmPerSheet;
           const laborCost = minutes * valorMinuto;
-          const laborPerSqm = qty > 0 ? laborCost / qty : 0;
+          laborPerSqm = qty > 0 ? laborCost / qty : 0;
           effectiveUnitPrice = effectiveUnitPrice + laborPerSqm;
         }
         s.effectiveUnitPrice = effectiveUnitPrice;
+        s.laborPerSqm = laborPerSqm;
       } else {
         effectiveUnitPrice = frozenUnitPrice;
+        s.laborPerSqm = Math.max(0, frozenUnitPrice - (s.unitPrice || 0));
       }
 
       s.totalPrice = qty * effectiveUnitPrice;

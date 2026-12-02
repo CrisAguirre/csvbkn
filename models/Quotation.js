@@ -28,7 +28,9 @@ const supplyItemSchema = new mongoose.Schema({
   // Precio unitario efectivo congelado (material + mano de obra por m2).
   // Si es > 0, manda sobre el unitPrice: preserva cotizaciones historicas
   // ante cambios globales de precio (ej. paso de M.O. de 12495 a 250 por minuto).
-  effectiveUnitPrice: { type: Number, default: 0 }
+  effectiveUnitPrice: { type: Number, default: 0 },
+  // Mano de obra por m² discriminada (para mostrarla al reabrir la cotización).
+  laborPerSqm: { type: Number, default: 0 }
 }, { _id: false });
 
 const edgeBandItemSchema = new mongoose.Schema({
@@ -142,6 +144,10 @@ const furnitureSchema = new mongoose.Schema({
   measurements: { type: String, default: '' },
   quantity: { type: Number, default: 1 },
   unit: { type: String, default: 'SERVICIO' },
+  // Metraje (ML para mesones / m² para muebles). Se usa en el presupuesto y en
+  // el PDF; sin declararlo aquí Mongoose lo borraba al guardar y se perdía al
+  // volver a editar la cotización.
+  areaSqm: { type: Number, default: 0 },
   type: { type: String, enum: ['standard', 'custom', 'meson'], default: 'custom' },
 
   // 7 secciones de presupuesto

@@ -84,6 +84,7 @@ describe('Calculator Utils', () => {
       calculateFurnitureTotals(furniture, { ...mockConfig, laborRatePerHour: 24000 });
       expect(furniture.supplies[0].totalPrice).toBe(450000);
       expect(furniture.supplies[0].effectiveUnitPrice).toBe(150000);
+      expect(furniture.supplies[0].laborPerSqm).toBe(50000);
     });
 
     it('congela el precio calculado para recálculos posteriores', () => {
@@ -94,10 +95,12 @@ describe('Calculator Utils', () => {
       const furniture = { supplies: [supply] };
       calculateFurnitureTotals(furniture, mockConfig);
       expect(supply.effectiveUnitPrice).toBe(102000);
+      expect(supply.laborPerSqm).toBe(2000);
 
       calculateFurnitureTotals(furniture, { ...mockConfig, laborRatePerHour: 24000 });
       expect(supply.totalPrice).toBe(306000);
       expect(supply.effectiveUnitPrice).toBe(102000);
+      expect(supply.laborPerSqm).toBe(2000);
     });
 
     it('debe calcular cantos con desperdicio', () => {

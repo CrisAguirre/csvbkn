@@ -322,6 +322,30 @@ Cambios aplicados:
 
 > Cambio 2026-11-19 (Fases 2–4 del plan de 8 necesidades): `presentedAt`/versionado con edición solo admin, redacción de precios de herrajes para no-admin en API/PDF/pantalla, minuto de M.O. a 250 (config + 53 LaborTime), botón Restablecer, fusión de cotizaciones (7 días, solo admin) y texto “Segundo Abono del 35%” en 27 cotizaciones. Verificado: jest 34 tests, eslint 0, tsc 0, build OK, karma 29/29. **Sin commits ni push.**
 
+## 28. M.O. discriminada de melaminas persistente (2026-12-02)
+
+Síntoma: en el paso 4 (Presupuesto) el detalle “Material + M.O. por m²” desaparecía al guardar y reabrir la cotización.
+
+Causa: la M.O. por m² se guardaba en `_laborPerSqm`, campo transitorio que se elimina al guardar; al abrir no se recalculaba (lectura congelada), así que la nota no se mostraba.
+
+- `supplyItemSchema` agrega `laborPerSqm` (persistido).
+- `utils/calculator.js` y `quotation-calculator.service.ts` calculan y guardan `laborPerSqm`; si el precio efectivo está congelado, lo derivan como `effectiveUnitPrice − unitPrice`.
+- `hydrateSupplyItems()` reconstruye `laborPerSqm` y `_laborPerSqm` al abrir, incluso para cotizaciones históricas (a partir de `totalPrice/qty`).
+- Al cambiar material, precio o modalidad se reinicia a 0 para que se recalcule.
+- La fila del insumo muestra: `Material $X/m² + M.O. $Y/m² = $Z/m²`.
+- Tests: calculadora (M.O. 2000/m²), esquema (persistencia) y wizard (reconstrucción al abrir). Verificado: backend 26 tests, eslint 0; frontend tsc 0, karma 37/37, build OK.
+
+## 27. Persistencia del metraje `areaSqm` (2026-12-02)
+
+Síntoma: al editar una cotización se perdía el metraje (ML) de muebles y mesones en el paso 3.
+
+Causa: `furnitureSchema` **no declaraba `areaSqm`**. El frontend lo usaba y lo enviaba, pero Mongoose descartaba el campo silenciosamente al guardar; al reabrir, aparecía vacío.
+
+- Fix: `models/Quotation.js` agrega `areaSqm: { type: Number, default: 0 }` en `furnitureSchema`.
+- Test: `tests/quotation-schema.test.js` verifica round-trip de `areaSqm` en mesón y mueble.
+- Verificado: jest 35 tests, eslint 0.
+- Nota de datos: las 57 cotizaciones actuales ya tenían `areaSqm` vacío (nunca llegó a la BD), por lo que hay que volver a digitar el metraje una vez en cada mueble/mesón; a partir de ese guardado ya no se pierde. No se puede reconstruir automáticamente desde la BD ni desde los backups (el campo nunca se persistió y la clave de los backups no está disponible en esta sesión).
+
 ## 26. Paridad total de permisos en TODA la app (2026-11-20)
 
 Todos los usuarios autenticados tienen los mismos permisos y funcionalidades que el administrador en **toda** la aplicación (no solo cotizaciones):
