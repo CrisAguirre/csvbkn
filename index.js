@@ -26,6 +26,7 @@ const temporalsRoutes = require('./routes/temporals');
 const manualEntriesRoutes = require('./routes/manualEntries');
 const projectsRoutes = require('./routes/projects');
 const usersRoutes = require('./routes/users');
+const factoryQuestionnaireRoutes = require('./routes/factoryQuestionnaire');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -241,6 +242,7 @@ app.use('/api/temporals', temporalsRoutes);
 app.use('/api/manual-entries', manualEntriesRoutes);
 app.use('/api/projects', projectsRoutes);
 app.use('/api/users', usersRoutes);
+app.use('/api/factory-questionnaire', factoryQuestionnaireRoutes);
 
 // Actividad Endpoint
 app.get('/api/activities', authMiddleware, requireAdmin, async (req, res) => {

@@ -322,6 +322,15 @@ Cambios aplicados:
 
 > Cambio 2026-11-19 (Fases 2–4 del plan de 8 necesidades): `presentedAt`/versionado con edición solo admin, redacción de precios de herrajes para no-admin en API/PDF/pantalla, minuto de M.O. a 250 (config + 53 LaborTime), botón Restablecer, fusión de cotizaciones (7 días, solo admin) y texto “Segundo Abono del 35%” en 27 cotizaciones. Verificado: jest 34 tests, eslint 0, tsc 0, build OK, karma 29/29. **Sin commits ni push.**
 
+## 30. Cuestionario de Fábrica (etapas 6 y 7) — solo gerencia (2026-12-03)
+
+Módulo nuevo para levantar el requerimiento de fábrica y definir el módulo de Proyectos (etapas 6 y 7) con respuestas cerradas y recomendadas.
+
+- Backend: `models/FactoryQuestionnaire.js` (`email` único, `answers`/`sections` como Mixed, `completed`). `routes/factoryQuestionnaire.js` montado en `/api/factory-questionnaire`, **solo rol `admin`** (middleware `requireGerenciaAdmin` devuelve 403 para otros). Endpoints: `GET /`, `GET /:email`, `POST /` (upsert), `DELETE /:email`.
+- Frontend: `data/factory-questionnaire.ts` con 13 secciones y 49 preguntas cerradas (selección única/múltiple) con valores `recommended` precargados; `services/factory-questionnaire.service.ts`; `pages/factory-questionnaire/` (carga respuestas existentes, guarda, badge “Recomendado”). Ruta `/settings/factory-questionnaire`; botón “🔩 Cuestionario de Fábrica (Etapas 6 y 7)” en Configuración visible solo si `role === 'admin'`.
+- Permisos: no depende de `requireAdmin` (neutralizado); usa chequeo explícito de rol para que el módulo sea exclusivo de gerencia. Un no-admin es redirigido a `/settings` y el backend responde 403.
+- Verificado: backend eslint 0 y `node --check`; frontend tsc app OK, build OK, karma 39/39.
+
 ## 29. PDF alterno de herrajes según perfil (2026-12-02)
 
 Solo cambia la **descarga** del botón “PDF herrajes con precios”; no toca pantallas ni el diligenciamiento.
