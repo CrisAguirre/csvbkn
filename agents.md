@@ -353,7 +353,7 @@ Causa: `furnitureSchema` **no declaraba `areaSqm`**. El frontend lo usaba y lo e
 - Fix: `models/Quotation.js` agrega `areaSqm: { type: Number, default: 0 }` en `furnitureSchema`.
 - Test: `tests/quotation-schema.test.js` verifica round-trip de `areaSqm` en mesón y mueble.
 - Verificado: jest 35 tests, eslint 0.
-- Nota de datos: las 57 cotizaciones actuales ya tenían `areaSqm` vacío (nunca llegó a la BD), por lo que hay que volver a digitar el metraje una vez en cada mueble/mesón; a partir de ese guardado ya no se pierde. No se puede reconstruir automáticamente desde la BD ni desde los backups (el campo nunca se persistió y la clave de los backups no está disponible en esta sesión).
+- Nota de datos: las 57 cotizaciones actuales tenían `areaSqm` vacío (nunca llegó a la BD). Se ejecutó `scripts/backfill-area-sqm.js --apply`: reconstruye el metraje de los **13 mesones** como `totalBudget / finalPricePerMl`, que es el mismo factor con el que se calculó el total guardado (no altera precios). Resultado: 13/13 mesones con `areaSqm > 0` (valores 1 o 3). Los muebles no-mesón no se tocaron: en modo manual su `areaSqm` no interviene en el precio y no hay dato fiable para reconstruirlo.
 
 ## 26. Paridad total de permisos en TODA la app (2026-11-20)
 
